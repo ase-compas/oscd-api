@@ -9,7 +9,7 @@ It does **not** contain any business logic or implementation—only the shared c
 
 - **For Plugin Developers:**  
   Provides the types and event interfaces needed to build plugins that integrate seamlessly with OpenSCD core.  
-  See [docs/plugin-api.md](docs/plugin-api.md) for a detailed description of the plugin API.
+  The plugin contract is documented in three pages: [attributes](docs/plugin-attributes.md), [events](docs/plugin-events.md), and [themes](docs/plugin-themes.md).
 
 - **For Distribution Builders:**  
   Supplies the types and interfaces for the OpenSCD root element and other extension points.  
@@ -17,8 +17,9 @@ It does **not** contain any business logic or implementation—only the shared c
 
 ## Documentation
 
-- [Plugin API](docs/plugin-api.md):  
-  Comprehensive guide for plugin authors, including property contracts, event types, and theming.
+- [Plugin attributes](docs/plugin-attributes.md): properties the host sets, including the `plugins` map and its descriptor.
+- [Plugin events](docs/plugin-events.md): `oscd-edit-v2`, `oscd-open`, and `oscd-configure-plugin-v2`.
+- [Plugin themes](docs/plugin-themes.md): CSS variables the host sets on a plugin. The palette and shape scale are in [theming.md](docs/theming.md).
 
 - _Additional documentation (e.g., for the OpenSCD root element and `plugin.json` constraints) will be added soon._
 

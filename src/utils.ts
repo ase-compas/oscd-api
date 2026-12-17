@@ -24,3 +24,5 @@ export { newEditEvent } from './edit-event.js';
 export { newEditEventV2 } from './edit-event-v2.js';
 
 export { newOpenEvent } from './open-event.js';
+
+export { newConfigurePluginEventV2 } from './configure-plugin-event-v2.js';

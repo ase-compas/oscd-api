@@ -34,11 +34,14 @@ export type {
 export type { OpenDetail, OpenEvent } from './open-event.js';
 
 export type {
+  ConfigurePluginDetailV2,
+  ConfigurePluginEventV2,
+} from './configure-plugin-event-v2.js';
+
+export type {
   Bcp47Tag,
   Plugin,
   PluginDescriptor,
   PluginKind,
   PluginLocale,
-  TranslationTree,
-  ValidatorPluginKind,
 } from './Plugin.js';

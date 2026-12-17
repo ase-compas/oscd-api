@@ -4,27 +4,18 @@ import { Transactor } from './Transactor.js';
 /**
  * A [BCP 47](https://www.rfc-editor.org/info/bcp47) language tag, for example `en` or `de-AT`.
  *
- * TypeScript cannot validate that grammar, so this remains a string. A more
- * specific tag wins over a broader one: `de-AT`, then `de`, then the US
- * English `name` and `description` on the {@link PluginDescriptor}.
+ * TypeScript cannot validate that grammar, so this remains a string. Each
+ * localized field falls back on its own: `de-AT`, then `de`, then the US
+ * English value on the {@link PluginDescriptor}.
  */
 export type Bcp47Tag = string;
 
 /**
- * A translation string, or a named group of translation strings.
- * Groups may contain further groups, to any depth.
- */
-export type TranslationTree = {
-  [key: string]: string | TranslationTree;
-};
-
-/**
- * The strings for one {@link Bcp47Tag}.
+ * Localized `name` and `description` for one {@link Bcp47Tag}.
  *
- * `name` and `description` override the US English fields of the
- * {@link PluginDescriptor}. Every other key is a plugin-defined string or a
- * nested group, for example `myPlugin.title`. An i18n library that reads
- * nested catalogs can load this object as-is.
+ * These override the US English fields of the {@link PluginDescriptor}.
+ * Strings for a plugin's own UI are not part of this contract. A distribution
+ * passes those through {@link PluginDescriptor.extensions}.
  */
 export interface PluginLocale {
   /** Localized plugin name. Overrides {@link PluginDescriptor.name}. */
@@ -32,27 +23,16 @@ export interface PluginLocale {
 
   /** Localized description. Overrides {@link PluginDescriptor.description}. */
   description?: string;
-
-  /** Further strings or nested groups for this locale. */
-  [message: string]: string | TranslationTree | undefined;
 }
-
-/**
- * Kept so descriptions written before `validator` was retired still type-check.
- *
- * @deprecated Do not use `validator` for a new plugin. It remains only for
- * backward compatibility.
- */
-export type ValidatorPluginKind = 'validator';
 
 /**
  * How the host presents a plugin.
  *
- * `menu` is an action in a menu. `editor` is an editor surface.
- * `background` is loaded without its own visible surface. `validator` is
- * {@link ValidatorPluginKind} and is deprecated.
+ * `menu` is an action in a menu. `editor` is an editor surface. Those two
+ * values are portable. Any other non-empty string is defined by that host
+ * and is not portable. An empty string is not a kind.
  */
-export type PluginKind = 'menu' | 'editor' | 'background' | ValidatorPluginKind;
+export type PluginKind = 'menu' | 'editor' | (string & {});
 
 /**
  * One plugin, as passed to a plugin that reads {@link Plugin.plugins}.
@@ -71,9 +51,6 @@ export interface PluginDescriptor {
    * Omit it when the distribution already includes the plugin through an npm
    * dependency. The host does not fetch a URL in that case. The tag name
    * remains the identity.
-   *
-   * A relative {@link PluginDescriptor.icon} is resolved against this URL.
-   * Without it, a relative icon is resolved against the host URL.
    */
   src?: string;
 
@@ -83,35 +60,37 @@ export interface PluginDescriptor {
   /**
    * Icon shown for the plugin.
    *
-   * A Material Symbols identifier, an absolute URL, or a relative path.
-   * A relative path is resolved against {@link PluginDescriptor.src}. When
-   * `src` is absent, the plugin is part of the host, so the path is resolved
-   * against the host URL instead.
+   * A Material Icons ligature, for example `edit`, an absolute image URI
+   * (`data:` or `http(s):`), or a path that starts with `/`.
+   *
+   * A value with a `data:`, `http:`, or `https:` scheme is an image URI.
+   * A value that starts with `/` is an image path on the host origin, for
+   * example `/icons/edit.svg`. Any other value is a Material icon name.
+   *
+   * Omit it when the plugin has no icon. A host may draw a fallback icon,
+   * but that fallback is not written back into this descriptor.
    */
   icon?: string;
 
-  /**
-   * How the host presents the plugin.
-   *
-   * The value `validator` is deprecated and is accepted only so older
-   * descriptions still type-check.
-   */
-  kind?: PluginKind;
+  /** How the host presents the plugin. */
+  kind: PluginKind;
 
   /**
-   * Localized strings for this plugin, keyed by {@link Bcp47Tag}.
+   * Localized `name` and `description`, keyed by {@link Bcp47Tag}.
    *
-   * A more specific tag overrides a broader one, and both override the US
-   * English `name` and `description` on this descriptor.
+   * A more specific tag overrides a broader one for each field on its own.
+   * `de-AT` wins over `de`, and either wins over the US English field on
+   * this descriptor. A missing field does not block the other field.
    */
   translations?: Record<Bcp47Tag, PluginLocale>;
 
   /**
    * Values outside the shared plugin API.
    *
-   * The key names the owner, for example `CoMPAS`. Only that owner reads the
-   * value. The shared API does not interpret it, so concerns such as
-   * `origin` stay here instead of becoming fields of their own.
+   * Use one key per owner, for example `compas` or `oscd-shell`. The value
+   * is whatever that owner stores, usually an object. Only that owner reads
+   * it. The shared API does not interpret it, so concerns such as menu
+   * placement stay here instead of becoming fields of their own.
    */
   extensions?: Record<string, unknown>;
 }
@@ -126,7 +105,7 @@ export interface PluginDescriptor {
  * @property docName - The name of the currently edited document, if any.
  * @property docVersion - changes value when the document is modified.
  * @property locale - The end user's selected locale.
- * @property plugins - The plugins passed in by the host. Most plugins never read this.
+ * @property plugins - The plugins the host has registered. Read the map. Do not change it.
  */
 export interface Plugin {
   editor: Transactor<EditV2>;
@@ -137,14 +116,13 @@ export interface Plugin {
   locale: string; // the end user's chosen locale
 
   /**
-   * The plugins the host passes in. Only a plugin that must know the whole
-   * set reads this. The host may omit it.
-   *
-   * Each key is the plugin's tag name and is its identity. Write keys as
-   * slugs: lowercase letters, digits, and `-` only, for example `oscd-ied`.
+   * The plugins the host has registered. The key is the tag name and is the
+   * plugin's identity. Write keys as slugs: lowercase letters, digits, and
+   * `-` only, for example `oscd-ied`.
    *
    * This is the runtime value. It is not the distribution's plugin list,
-   * which may describe a different set.
+   * which may describe a different set. The host replaces the map. A plugin
+   * reads it and requests a change with `oscd-configure-plugin-v2`.
    */
-  plugins?: Record<string, PluginDescriptor>;
+  plugins: Readonly<Record<string, Readonly<PluginDescriptor>>>;
 }
