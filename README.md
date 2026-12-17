@@ -20,6 +20,7 @@ It does **not** contain any business logic or implementation—only the shared c
 - [Plugin attributes](docs/plugin-attributes.md): properties the host sets, including the `plugins` map and its descriptor.
 - [Plugin events](docs/plugin-events.md): `oscd-edit-v2`, `oscd-open`, and `oscd-configure-plugin-v2`.
 - [Plugin themes](docs/plugin-themes.md): CSS variables the host sets on a plugin. The palette and shape scale are in [theming.md](docs/theming.md).
+- [How To - Plugin configuration](docs/HowTo-PluginConfig.md): how a plugin reads and updates its own settings.
 
 - _Additional documentation (e.g., for the OpenSCD root element and `plugin.json` constraints) will be added soon._
 
